@@ -1,0 +1,6 @@
+{
+  "name": "BLACKNANDDEV — Arsip Firmware SSD, Utility & Database Flash",
+  "description": "Pusat berbagi firmware SSD, utility MPTool controller SMI & Yeestor, basis data NAND Flash ID, panduan perbaikan SSD, dan forum diskusi teknisi.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
