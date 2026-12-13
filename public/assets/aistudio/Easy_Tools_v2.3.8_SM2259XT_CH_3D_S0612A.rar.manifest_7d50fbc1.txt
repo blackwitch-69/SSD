@@ -1,0 +1,19 @@
+============================================================
+BLACKNANDDEV — DAFTAR FILE SEMENTARA (FIRMWARE & UTILITY SSD)
+============================================================
+Nama File        : Easy_Tools_v2.3.8_SM2259XT_CH_3D_S0612A.rar
+Controller       : SMI (SM2259XT)
+Kategori         : RDT / Pretest
+Versi            : v2.3.8
+Ukuran Referensi : 3.28 MB
+SHA-256 (Ringkas): 6a8c12...21d5
+Tanggal Rilis    : 2019-06-12
+Dukungan NAND    : Semua 3D NAND SMI SM2259XT (Diagnostik & Flash ID)
+Status           : Verifikasi Teknisi
+------------------------------------------------------------
+Catatan Teknis:
+Sumber arsip: usbdev.ru/files/smi/ — Utility diagnostik EasyTools untuk membaca Flash ID, SMART, dan tabel bad block.
+------------------------------------------------------------
+Peringatan: Ini adalah berkas manifest sementara yang mencantumkan
+nama file resmi untuk arsip SMI & Yeestor sebelum paket biner penuh diunggah.
+============================================================

@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, Cpu, FileArchive, HardDrive, MessageSquare, User } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Cpu, Download, FileArchive, HardDrive, MessageSquare, User } from 'lucide-react';
 import { useState } from 'react';
 import type { ControllerBrand, FirmwareFile, FlashMemoryEntry, ForumThread, NavTab, RepairGuide } from '../types';
 
@@ -26,6 +26,7 @@ export function HomeView({
   onDownloadFile,
 }: HomeViewProps) {
   const [stripPage, setStripPage] = useState(0);
+  const [catalogBrand, setCatalogBrand] = useState<'ALL' | 'SMI' | 'Yeestor'>('ALL');
   const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
 
   const markImageFailed = (key: string) => {
@@ -101,7 +102,7 @@ export function HomeView({
       id: 'card-smi-lookup',
       title: 'Daftar Lengkap MPTool SM2258XT, SM2259XT & SM2259XT2',
       author: 'Arsip SMI',
-      time: '10+ file aktif',
+      time: `${firmwareFiles.filter((f) => f.brand === 'SMI').length} file aktif`,
       count: firmwareFiles.filter((f) => f.brand === 'SMI').length,
       imageUrl: './src/assets/images/banner_smi_controller_1796866120267.jpg',
       variant: 'dark-photo' as const,
@@ -136,6 +137,9 @@ export function HomeView({
     ...ysFiles.slice(smiFiles.length),
   ].slice(0, 6);
 
+  const allSmiFiles = firmwareFiles.filter((f) => f.brand === 'SMI');
+  const allYsFiles = firmwareFiles.filter((f) => f.brand === 'Yeestor');
+
   return (
     <div className="mx-auto max-w-[1240px] px-4 py-8 sm:px-6">
       {/* Row 1: Two Featured Hero Showcase Banners (matching photo top row) */}
@@ -163,7 +167,7 @@ export function HomeView({
               SILICON MOTION · ARSIP SMI
             </h1>
             <p className="mt-1.5 text-xs text-slate-300">
-              SM2258XT · SM2259XT · SM2259XT2 · SM2246EN · SM2263XT
+              SM2235AB – SM2259XT3 · SM2260 – SM2269XT · SM2320 / SM2322
             </p>
             <button
               type="button"
@@ -195,8 +199,8 @@ export function HomeView({
               YEESTOR YS908X SUITE
             </h2>
             <p className="mt-2 text-xs leading-relaxed text-slate-300">
-              Daftar nama file utility MPTool dan firmware pretest sementara untuk controller YS9082HP, YS9082HC,
-              YS9083XT, dan YS9085EN.
+              Daftar file utility MPTool, RDT Sorting, dan firmware untuk controller YS9082HC, YS9082HP, YS9082HT,
+              YS9083XT, YS9085N, dan YS9205 beserta tautan Google Drive yang tersedia.
             </p>
             <div className="mt-4 inline-flex overflow-hidden rounded">
               <span className="bg-white px-3 py-1.5 font-mono text-xs font-bold text-[#dc1849] tabular-nums">
@@ -340,6 +344,200 @@ export function HomeView({
         </aside>
       </section>
 
+      {/* Row 2.5: Complete SMI & Yeestor Firmware Tools Directory */}
+      <section aria-label="Daftar Lengkap Tools Firmware SMI dan Yeestor" className="mt-12">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4 dark:border-white/[0.08]">
+          <div>
+            <div className="flex items-center gap-2">
+              <FileArchive className="h-4 w-4 text-[#dc1849] dark:text-[#ff4775]" />
+              <h2 className="text-base font-semibold tracking-tight text-slate-900 dark:text-white">
+                Daftar Lengkap Tools Firmware (SMI &amp; Yeestor)
+              </h2>
+            </div>
+            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+              Menampilkan seluruh {firmwareFiles.length} file MPTool, RDT/Sorting, dan firmware ({allSmiFiles.length} SMI
+              {' · '}
+              {allYsFiles.length} Yeestor · {firmwareFiles.filter((f) => Boolean(f.downloadUrl)).length} tersedia di Google Drive).
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="flex items-center rounded border border-slate-200 bg-white p-0.5 dark:border-white/10 dark:bg-[#181b22]">
+              {(
+                [
+                  { id: 'ALL', label: `Semua (${firmwareFiles.length})` },
+                  { id: 'SMI', label: `SMI (${allSmiFiles.length})` },
+                  { id: 'Yeestor', label: `Yeestor / YS (${allYsFiles.length})` },
+                ] as const
+              ).map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setCatalogBrand(tab.id)}
+                  className={`cursor-pointer whitespace-nowrap rounded px-3 py-1.5 text-xs font-medium transition-colors ${
+                    catalogBrand === tab.id
+                      ? 'bg-[#e81c4f] text-white'
+                      : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        <div className="space-y-8">
+          {(catalogBrand === 'ALL' || catalogBrand === 'SMI') && (
+            <div>
+              <div className="mb-3 flex items-center justify-between">
+                <h3 className="font-mono text-xs font-bold tracking-wider text-slate-800 dark:text-slate-200">
+                  SILICON MOTION (SMI) · {allSmiFiles.length} FILE
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => onSelectBrandAndGo('SMI')}
+                  className="cursor-pointer text-xs font-medium text-[#dc1849] hover:underline dark:text-[#ff4775]"
+                >
+                  Buka tabel penuh SMI
+                </button>
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {allSmiFiles.map((file) => (
+                  <div
+                    key={file.id}
+                    className="flex min-w-0 flex-col justify-between rounded border border-slate-200 bg-white p-3.5 transition-colors hover:border-slate-300 dark:border-white/[0.08] dark:bg-[#181b22] dark:hover:border-white/20"
+                  >
+                    <div className="min-w-0">
+                      <div className="flex items-center justify-between gap-2">
+                        <button
+                          type="button"
+                          onClick={() => onSelectChipAndGo(file.controllerId, 'firmware')}
+                          className="cursor-pointer font-mono text-[11px] font-bold text-[#dc1849] hover:underline dark:text-[#ff4775]"
+                        >
+                          {file.controllerId}
+                        </button>
+                        <span className="font-mono text-[10px] text-slate-500 dark:text-slate-400">
+                          {file.category} · {file.version}
+                        </span>
+                      </div>
+                      <p className="mt-1.5 truncate font-mono text-xs font-semibold text-slate-900 dark:text-white" title={file.fileName}>
+                        {file.fileName}
+                      </p>
+                      <p className="mt-1 line-clamp-1 text-[11px] font-medium text-slate-700 dark:text-slate-300">
+                        {file.nandSupport}
+                      </p>
+                      <p className="mt-1 line-clamp-2 text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
+                        {file.notes}
+                      </p>
+                    </div>
+                    <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-2.5 dark:border-white/[0.06]">
+                      <span className="font-mono text-[10px] text-slate-500 tabular-nums dark:text-slate-400">
+                        {file.fileSize} · {file.releaseDate}
+                      </span>
+                      {file.downloadUrl ? (
+                        <button
+                          type="button"
+                          onClick={() => onDownloadFile(file)}
+                          aria-label={`Unduh ${file.fileName}`}
+                          className="inline-flex cursor-pointer items-center gap-1 rounded bg-[#e81c4f] px-2.5 py-1 text-[11px] font-semibold text-white transition-colors hover:bg-[#cf1442]"
+                        >
+                          <Download className="h-3 w-3" />
+                          <span>Unduh</span>
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => onDownloadFile(file)}
+                          aria-label={`Detail ${file.fileName}`}
+                          className="inline-flex cursor-pointer items-center gap-1 rounded border border-slate-300 bg-slate-100 px-2.5 py-1 text-[11px] font-medium text-slate-500 transition-colors hover:bg-slate-200 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-400"
+                        >
+                          <span>Kosong</span>
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {(catalogBrand === 'ALL' || catalogBrand === 'Yeestor') && (
+            <div>
+              <div className="mb-3 flex items-center justify-between">
+                <h3 className="font-mono text-xs font-bold tracking-wider text-slate-800 dark:text-slate-200">
+                  YEESTOR / SILICONGO (YS) · {allYsFiles.length} FILE
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => onSelectBrandAndGo('Yeestor')}
+                  className="cursor-pointer text-xs font-medium text-[#dc1849] hover:underline dark:text-[#ff4775]"
+                >
+                  Buka tabel penuh Yeestor
+                </button>
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {allYsFiles.map((file) => (
+                  <div
+                    key={file.id}
+                    className="flex min-w-0 flex-col justify-between rounded border border-slate-200 bg-white p-3.5 transition-colors hover:border-slate-300 dark:border-white/[0.08] dark:bg-[#181b22] dark:hover:border-white/20"
+                  >
+                    <div className="min-w-0">
+                      <div className="flex items-center justify-between gap-2">
+                        <button
+                          type="button"
+                          onClick={() => onSelectChipAndGo(file.controllerId, 'firmware')}
+                          className="cursor-pointer font-mono text-[11px] font-bold text-[#dc1849] hover:underline dark:text-[#ff4775]"
+                        >
+                          {file.controllerId}
+                        </button>
+                        <span className="font-mono text-[10px] text-slate-500 dark:text-slate-400">
+                          {file.category} · {file.version}
+                        </span>
+                      </div>
+                      <p className="mt-1.5 truncate font-mono text-xs font-semibold text-slate-900 dark:text-white" title={file.fileName}>
+                        {file.fileName}
+                      </p>
+                      <p className="mt-1 line-clamp-1 text-[11px] font-medium text-slate-700 dark:text-slate-300">
+                        {file.nandSupport}
+                      </p>
+                      <p className="mt-1 line-clamp-2 text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
+                        {file.notes}
+                      </p>
+                    </div>
+                    <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-2.5 dark:border-white/[0.06]">
+                      <span className="font-mono text-[10px] text-slate-500 tabular-nums dark:text-slate-400">
+                        {file.fileSize} · {file.releaseDate}
+                      </span>
+                      {file.downloadUrl ? (
+                        <button
+                          type="button"
+                          onClick={() => onDownloadFile(file)}
+                          aria-label={`Unduh ${file.fileName}`}
+                          className="inline-flex cursor-pointer items-center gap-1 rounded bg-[#e81c4f] px-2.5 py-1 text-[11px] font-semibold text-white transition-colors hover:bg-[#cf1442]"
+                        >
+                          <Download className="h-3 w-3" />
+                          <span>Unduh</span>
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => onDownloadFile(file)}
+                          aria-label={`Detail ${file.fileName}`}
+                          className="inline-flex cursor-pointer items-center gap-1 rounded border border-slate-300 bg-slate-100 px-2.5 py-1 text-[11px] font-medium text-slate-500 transition-colors hover:bg-slate-200 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-400"
+                        >
+                          <span>Kosong</span>
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      </section>
+
       {/* Row 3: 4-Column Bottom Strip with Prev/Next arrows (matching photo bottom row) */}
       <section aria-label="Basis Data Flash dan Diskusi Terbaru" className="mt-12">
         <div className="mb-4 flex items-center justify-between">
@@ -442,7 +640,7 @@ export function HomeView({
           <div>
             <h3 className="text-xs font-bold tracking-wider text-slate-900 dark:text-white">CHIP POPULER</h3>
             <ul className="mt-3 space-y-2 font-mono text-xs text-slate-600 dark:text-slate-400">
-              {['SM2258XT', 'SM2259XT2', 'YS9082HP', 'YS9085EN'].map((chip) => (
+              {['SM2258XT', 'SM2259XT2', 'YS9082HP', 'YS9085N'].map((chip) => (
                 <li key={chip}>
                   <button
                     type="button"
@@ -479,11 +677,11 @@ export function HomeView({
 
           <div className="sm:col-span-2">
             <h3 className="text-xs font-bold tracking-wider text-slate-900 dark:text-white">
-              ARSIP NAMA FILE SEMENTARA
+              REPOSITORI &amp; INDEKS TEKNISI
             </h3>
             <p className="mt-3 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
-              BLACKNANDDEV menghimpun nama file resmi utility MPTool dan firmware SSD controller SMI serta Yeestor
-              beserta tabel referensi Flash ID untuk membantu proses diagnosa dan perbaikan hardware.
+              BLACKNANDDEV menghimpun arsip utility MPTool dan firmware SSD controller SMI serta Yeestor dengan tautan
+              Google Drive langsung beserta tabel referensi Flash ID untuk membantu diagnosa hardware.
             </p>
             <div className="mt-4 flex items-center gap-2 text-xs text-slate-500 dark:text-slate-500">
               <FileArchive className="h-3.5 w-3.5" />

@@ -23,7 +23,7 @@ export interface StorageLike {
   setItem(key: string, value: string): void;
 }
 
-export const STATIC_DB_STORAGE_KEY = 'blacknanddev_static_db_v1';
+export const STATIC_DB_STORAGE_KEY = 'blacknanddev_static_db_v10';
 
 const STATIC_ACCOUNTS: StaticAccountRecord[] = [
   {
@@ -154,6 +154,7 @@ export function addFirmwareStatic(
     version: string;
     nandSupport: string;
     fileSize?: string;
+    downloadUrl?: string;
     notes?: string;
   }
 ): { db: AppDatabase; created: FirmwareFile } {
@@ -165,8 +166,10 @@ export function addFirmwareStatic(
   const controllerId = cleanText(input.controllerId, 32).toUpperCase();
   const version = cleanText(input.version, 32);
   const nandSupport = cleanText(input.nandSupport, 160);
-  const fileSize = cleanText(input.fileSize, 32) || '5.20 MB';
-  const notes = cleanText(input.notes, 500) || 'Entri file sementara yang ditambahkan oleh Admin.';
+  const fileSize = cleanText(input.fileSize, 32) || '2.50 MB';
+  const rawDownloadUrl = cleanText(input.downloadUrl, 300);
+  const downloadUrl = /^https:\/\/drive\.google\.com\//i.test(rawDownloadUrl) ? rawDownloadUrl : '';
+  const notes = cleanText(input.notes, 500) || 'Entri arsip yang ditambahkan oleh Admin.';
 
   if (!fileName || !controllerId || !version || !nandSupport) {
     throw new Error('Nama file, brand, ID controller, versi, dan dukungan NAND wajib diisi.');
@@ -185,7 +188,9 @@ export function addFirmwareStatic(
     releaseDate: new Date().toISOString().slice(0, 10),
     notes,
     addedBy: user.username,
-    status: 'Tersedia (Nama File)',
+    downloadUrl,
+    driveViewUrl: downloadUrl,
+    status: downloadUrl ? 'Tersedia (Google Drive)' : 'Belum Tersedia di Drive',
   };
 
   return {

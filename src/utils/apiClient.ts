@@ -122,6 +122,7 @@ export async function createFirmware(
     version: string;
     nandSupport: string;
     fileSize?: string;
+    downloadUrl?: string;
     notes?: string;
   }
 ): Promise<FirmwareFile> {

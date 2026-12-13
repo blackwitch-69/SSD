@@ -20,10 +20,12 @@ import type {
   NavTab,
 } from './types';
 import {
+  extractAvailableCategories,
   extractUniqueControllerIds,
   filterFirmwareFiles,
   filterFlashMemories,
   filterForumThreads,
+  isControllerForBrand,
 } from './utils/searchAndFilter';
 import { fetchDatabase, likeGuide } from './utils/apiClient';
 
@@ -75,9 +77,25 @@ export default function App() {
   }, [authToken]);
 
   const allControllerIds = useMemo(
-    () => extractUniqueControllerIds(db.firmwareFiles, db.flashMemories),
+    () => extractUniqueControllerIds(db.firmwareFiles, db.flashMemories, 'ALL'),
     [db.firmwareFiles, db.flashMemories]
   );
+
+  const brandControllerIds = useMemo(
+    () => extractUniqueControllerIds(db.firmwareFiles, db.flashMemories, brandFilter),
+    [db.firmwareFiles, db.flashMemories, brandFilter]
+  );
+
+  const availableCategories = useMemo(
+    () => extractAvailableCategories(db.firmwareFiles, brandFilter),
+    [db.firmwareFiles, brandFilter]
+  );
+
+  const quickChips = useMemo(() => {
+    if (brandFilter === 'SMI') return ['SM2258XT', 'SM2259XT', 'SM2259XT2', 'SM2263XT'];
+    if (brandFilter === 'Yeestor') return ['YS9082HC', 'YS9082HP', 'YS9085N', 'YS9205'];
+    return ['SM2258XT', 'SM2259XT2', 'YS9082HP', 'YS9085N'];
+  }, [brandFilter]);
 
   const filteredFirmware = useMemo(
     () =>
@@ -118,10 +136,19 @@ export default function App() {
     }
   };
 
+  const handleBrandFilterChange = (brand: 'ALL' | ControllerBrand) => {
+    setBrandFilter(brand);
+    if (selectedController !== 'ALL' && !isControllerForBrand(selectedController, brand)) {
+      setSelectedController('ALL');
+    }
+  };
+
   const handleQuickChipSelect = (chipId: string) => {
     setSearchQuery(chipId);
     setSelectedController('ALL');
-    setBrandFilter('ALL');
+    if (brandFilter !== 'ALL' && !isControllerForBrand(chipId, brandFilter)) {
+      setBrandFilter('ALL');
+    }
     if (activeTab === 'home' || activeTab === 'guides' || activeTab === 'login') {
       setActiveTab('firmware');
     }
@@ -202,14 +229,14 @@ export default function App() {
             onSubmitSearch={handleSearchSubmit}
             brandFilter={brandFilter}
             onBrandFilterChange={(brand) => {
-              setBrandFilter(brand);
+              handleBrandFilterChange(brand);
               if (activeTab === 'home') {
                 setActiveTab('firmware');
               }
             }}
             darkMode={darkMode}
             onToggleDarkMode={() => setDarkMode((prev) => !prev)}
-            quickChips={['SM2258XT', 'SM2259XT2', 'YS9082HP', 'YS9085EN']}
+            quickChips={quickChips}
             onQuickChipSelect={handleQuickChipSelect}
           />
 
@@ -263,9 +290,10 @@ export default function App() {
             {activeTab === 'firmware' && (
               <FirmwareView
                 files={filteredFirmware}
-                allControllerIds={allControllerIds}
+                allControllerIds={brandControllerIds}
+                availableCategories={availableCategories}
                 brandFilter={brandFilter}
-                onBrandFilterChange={setBrandFilter}
+                onBrandFilterChange={handleBrandFilterChange}
                 selectedController={selectedController}
                 onControllerChange={setSelectedController}
                 searchQuery={searchQuery}

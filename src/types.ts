@@ -21,7 +21,9 @@ export interface FirmwareFile {
   releaseDate: string;
   notes: string;
   addedBy: string;
-  status: 'Tersedia (Nama File)' | 'Verifikasi Teknisi';
+  downloadUrl?: string;
+  driveViewUrl?: string;
+  status: 'Tersedia (Google Drive)' | 'Belum Tersedia di Drive';
 }
 
 export interface FlashMemoryEntry {

@@ -215,7 +215,9 @@ async function startServer(): Promise<void> {
     const categoryRaw = cleanText(req.body?.category, 32);
     const version = cleanText(req.body?.version, 32);
     const nandSupport = cleanText(req.body?.nandSupport, 160);
-    const fileSize = cleanText(req.body?.fileSize, 32) || '5.20 MB';
+    const fileSize = cleanText(req.body?.fileSize, 32) || '2.50 MB';
+    const rawDownloadUrl = cleanText(req.body?.downloadUrl, 300);
+    const downloadUrl = /^https:\/\/drive\.google\.com\//i.test(rawDownloadUrl) ? rawDownloadUrl : '';
     const notes = cleanText(req.body?.notes, 500);
 
     const brand: ControllerBrand | null =
@@ -241,9 +243,11 @@ async function startServer(): Promise<void> {
       fileSize,
       sha256Short: `${crypto.randomBytes(3).toString('hex')}...${crypto.randomBytes(2).toString('hex')}`,
       releaseDate: new Date().toISOString().slice(0, 10),
-      notes: notes || 'Entri file sementara yang ditambahkan oleh Admin.',
+      notes: notes || 'Entri arsip yang ditambahkan oleh Admin.',
       addedBy: req.authUser!.username,
-      status: 'Tersedia (Nama File)',
+      downloadUrl,
+      driveViewUrl: downloadUrl,
+      status: downloadUrl ? 'Tersedia (Google Drive)' : 'Belum Tersedia di Drive',
     };
 
     db.firmwareFiles.unshift(newFile);

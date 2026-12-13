@@ -1,7 +1,8 @@
-import { Database, Plus, X } from 'lucide-react';
-import { useState, type FormEvent } from 'react';
+import { ChevronLeft, ChevronRight, Database, Plus, X } from 'lucide-react';
+import { useEffect, useState, type FormEvent } from 'react';
 import type { AuthUser, FlashMemoryEntry } from '../types';
 import { createFlashEntry } from '../utils/apiClient';
+import { filterFlashMemories } from '../utils/searchAndFilter';
 
 interface FlashDatabaseViewProps {
   entries: FlashMemoryEntry[];
@@ -15,7 +16,8 @@ interface FlashDatabaseViewProps {
   onEntryAdded: (entry: FlashMemoryEntry) => void;
 }
 
-const VENDORS = ['ALL', 'Intel', 'Micron', 'Kioxia', 'SanDisk', 'Samsung', 'SK Hynix', 'YMTC'];
+const VENDORS = ['ALL', 'Intel', 'Micron', 'Kioxia', 'SanDisk', 'Samsung', 'SK Hynix', 'YMTC', 'SpecTek', 'Lainnya'];
+const PAGE_SIZE = 50;
 
 export function FlashDatabaseView({
   entries,
@@ -29,6 +31,7 @@ export function FlashDatabaseView({
   onEntryAdded,
 }: FlashDatabaseViewProps) {
   const [vendorFilter, setVendorFilter] = useState('ALL');
+  const [page, setPage] = useState(1);
   const [showAddForm, setShowAddForm] = useState(false);
   const [formError, setFormError] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -43,9 +46,15 @@ export function FlashDatabaseView({
   const [recommendedTool, setRecommendedTool] = useState('');
   const [notes, setNotes] = useState('');
 
-  const filtered = entries.filter(
-    (entry) => vendorFilter === 'ALL' || entry.vendor.toUpperCase().includes(vendorFilter.toUpperCase())
-  );
+  useEffect(() => {
+    setPage(1);
+  }, [vendorFilter, selectedController, searchQuery]);
+
+  const filtered = filterFlashMemories(entries, { vendor: vendorFilter });
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const startIndex = (safePage - 1) * PAGE_SIZE;
+  const visibleEntries = filtered.slice(startIndex, startIndex + PAGE_SIZE);
 
   const isAdmin = user?.role === 'admin';
 
@@ -303,10 +312,46 @@ export function FlashDatabaseView({
         </div>
       </div>
 
-      <p className="mt-4 text-xs text-slate-500 tabular-nums dark:text-slate-400">
-        Ditemukan <strong className="text-slate-900 dark:text-white">{filtered.length}</strong> profil Flash Memory
-        {searchQuery ? ` untuk "${searchQuery}"` : ''}
-      </p>
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 tabular-nums dark:text-slate-400">
+        <p>
+          Ditemukan <strong className="text-slate-900 dark:text-white">{filtered.length}</strong> profil Flash Memory
+          {searchQuery ? ` untuk "${searchQuery}"` : ''}
+          {filtered.length > PAGE_SIZE && (
+            <span>
+              {' '}
+              (menampilkan {startIndex + 1}–{Math.min(startIndex + PAGE_SIZE, filtered.length)})
+            </span>
+          )}
+        </p>
+
+        {totalPages > 1 && (
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              disabled={safePage <= 1}
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+              aria-label="Halaman sebelumnya"
+              className="inline-flex cursor-pointer items-center gap-1 rounded border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:border-[#e81c4f] hover:text-[#dc1849] disabled:cursor-not-allowed disabled:opacity-45 dark:border-white/10 dark:bg-[#181b22] dark:text-slate-200"
+            >
+              <ChevronLeft className="h-3.5 w-3.5" />
+              <span>Prev</span>
+            </button>
+            <span className="px-2 font-mono text-[11px] text-slate-600 dark:text-slate-300">
+              {safePage} / {totalPages}
+            </span>
+            <button
+              type="button"
+              disabled={safePage >= totalPages}
+              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+              aria-label="Halaman berikutnya"
+              className="inline-flex cursor-pointer items-center gap-1 rounded border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:border-[#e81c4f] hover:text-[#dc1849] disabled:cursor-not-allowed disabled:opacity-45 dark:border-white/10 dark:bg-[#181b22] dark:text-slate-200"
+            >
+              <span>Next</span>
+              <ChevronRight className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        )}
+      </div>
 
       {filtered.length === 0 ? (
         <div className="mt-6 rounded border border-slate-200 bg-white p-10 text-center dark:border-white/[0.08] dark:bg-[#181b22]">
@@ -319,59 +364,95 @@ export function FlashDatabaseView({
           </p>
         </div>
       ) : (
-        <div className="mt-4 overflow-x-auto rounded border border-slate-200 bg-white dark:border-white/[0.08] dark:bg-[#181b22]">
-          <table className="w-full min-w-[860px] text-left text-xs">
-            <thead className="border-b border-slate-200 bg-slate-50 text-slate-600 dark:border-white/[0.07] dark:bg-[#14171d] dark:text-slate-400">
-              <tr>
-                <th className="px-4 py-3 font-semibold">Flash ID (Hex)</th>
-                <th className="px-4 py-3 font-semibold">Vendor &amp; Part Number</th>
-                <th className="px-4 py-3 font-semibold">Arsitektur &amp; Die</th>
-                <th className="px-4 py-3 font-semibold">Controller Kompatibel</th>
-                <th className="px-4 py-3 font-semibold">Nama File Rekomendasi</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-200/80 dark:divide-white/[0.06]">
-              {filtered.map((entry) => (
-                <tr key={entry.id} className="hover:bg-slate-50/80 dark:hover:bg-white/[0.02]">
-                  <td className="px-4 py-3.5 whitespace-nowrap font-mono text-xs font-semibold text-[#dc1849] tabular-nums dark:text-[#ff4775]">
-                    {entry.flashIdHex}
-                  </td>
-                  <td className="px-4 py-3.5">
-                    <div className="font-semibold text-slate-900 dark:text-white">{entry.vendor}</div>
-                    <div className="mt-0.5 font-mono text-[11px] text-slate-600 dark:text-slate-400">
-                      {entry.partNumber}
-                    </div>
-                    <p className="mt-1 max-w-xs text-[11px] text-slate-500 dark:text-slate-400">{entry.notes}</p>
-                  </td>
-                  <td className="px-4 py-3.5 whitespace-nowrap text-slate-700 dark:text-slate-300">
-                    <div>{entry.architecture}</div>
-                    <div className="mt-0.5 text-[11px] text-slate-500 tabular-nums dark:text-slate-400">
-                      {entry.capacityPerDie} · {entry.ceCount}
-                    </div>
-                  </td>
-                  <td className="px-4 py-3.5">
-                    <div className="flex flex-wrap gap-1.5">
-                      {entry.compatibleControllers.map((ctrl) => (
-                        <button
-                          key={ctrl}
-                          type="button"
-                          onClick={() => onJumpToFirmwareForController(ctrl)}
-                          title={`Cari firmware untuk ${ctrl}`}
-                          className="cursor-pointer rounded border border-slate-200 bg-slate-100 px-2 py-0.5 font-mono text-[11px] font-medium text-slate-800 transition-colors hover:border-[#e81c4f] hover:text-[#dc1849] dark:border-white/10 dark:bg-[#111318] dark:text-slate-200 dark:hover:border-[#e81c4f] dark:hover:text-[#ff4775]"
-                        >
-                          {ctrl}
-                        </button>
-                      ))}
-                    </div>
-                  </td>
-                  <td className="px-4 py-3.5 font-mono text-[11px] text-slate-700 dark:text-slate-300">
-                    {entry.recommendedTool}
-                  </td>
+        <>
+          <div className="mt-4 overflow-x-auto rounded border border-slate-200 bg-white dark:border-white/[0.08] dark:bg-[#181b22]">
+            <table className="w-full min-w-[820px] lg:min-w-0 lg:table-fixed text-left text-xs">
+              <thead className="border-b border-slate-200 bg-slate-50 text-slate-600 dark:border-white/[0.07] dark:bg-[#14171d] dark:text-slate-400">
+                <tr>
+                  <th className="px-4 py-3 font-semibold lg:w-[14%]">Flash ID (Hex)</th>
+                  <th className="px-4 py-3 font-semibold lg:w-[27%]">Vendor &amp; Part Number</th>
+                  <th className="px-4 py-3 font-semibold lg:w-[17%]">Arsitektur &amp; Die</th>
+                  <th className="px-4 py-3 font-semibold lg:w-[22%]">Controller Kompatibel</th>
+                  <th className="px-4 py-3 font-semibold lg:w-[20%]">Nama File Rekomendasi</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody className="divide-y divide-slate-200/80 dark:divide-white/[0.06]">
+                {visibleEntries.map((entry) => (
+                  <tr key={entry.id} className="hover:bg-slate-50/80 dark:hover:bg-white/[0.02]">
+                    <td className="px-4 py-3.5 align-top whitespace-nowrap font-mono text-xs font-semibold text-[#dc1849] tabular-nums dark:text-[#ff4775]">
+                      {entry.flashIdHex}
+                    </td>
+                    <td className="px-4 py-3.5 align-top">
+                      <div className="font-semibold text-slate-900 dark:text-white">{entry.vendor}</div>
+                      <div className="mt-0.5 break-all font-mono text-[11px] text-slate-600 dark:text-slate-400">
+                        {entry.partNumber}
+                      </div>
+                      <p className="mt-1 line-clamp-2 text-[11px] text-slate-500 dark:text-slate-400">{entry.notes}</p>
+                    </td>
+                    <td className="px-4 py-3.5 align-top text-slate-700 dark:text-slate-300">
+                      <div className="font-medium">{entry.architecture}</div>
+                      <div className="mt-0.5 text-[11px] text-slate-500 tabular-nums dark:text-slate-400">
+                        {entry.capacityPerDie} · {entry.ceCount}
+                      </div>
+                    </td>
+                    <td className="px-4 py-3.5 align-top">
+                      <div className="flex flex-wrap gap-1">
+                        {entry.compatibleControllers.map((ctrl) => (
+                          <button
+                            key={ctrl}
+                            type="button"
+                            onClick={() => onJumpToFirmwareForController(ctrl)}
+                            title={`Cari firmware untuk ${ctrl}`}
+                            className="cursor-pointer rounded border border-slate-200 bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] font-medium text-slate-800 transition-colors hover:border-[#e81c4f] hover:text-[#dc1849] dark:border-white/10 dark:bg-[#111318] dark:text-slate-200 dark:hover:border-[#e81c4f] dark:hover:text-[#ff4775]"
+                          >
+                            {ctrl}
+                          </button>
+                        ))}
+                      </div>
+                    </td>
+                    <td className="px-4 py-3.5 align-top break-all font-mono text-[11px] text-slate-700 dark:text-slate-300">
+                      {entry.recommendedTool}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          {totalPages > 1 && (
+            <div className="mt-4 flex items-center justify-between text-xs text-slate-500 tabular-nums dark:text-slate-400">
+              <span>
+                Halaman <strong className="text-slate-900 dark:text-white">{safePage}</strong> dari {totalPages}
+              </span>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  disabled={safePage <= 1}
+                  onClick={() => {
+                    setPage((p) => Math.max(1, p - 1));
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }}
+                  className="inline-flex cursor-pointer items-center gap-1 rounded border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:border-[#e81c4f] hover:text-[#dc1849] disabled:cursor-not-allowed disabled:opacity-45 dark:border-white/10 dark:bg-[#181b22] dark:text-slate-200"
+                >
+                  <ChevronLeft className="h-3.5 w-3.5" />
+                  <span>Sebelumnya</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={safePage >= totalPages}
+                  onClick={() => {
+                    setPage((p) => Math.min(totalPages, p + 1));
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }}
+                  className="inline-flex cursor-pointer items-center gap-1 rounded border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:border-[#e81c4f] hover:text-[#dc1849] disabled:cursor-not-allowed disabled:opacity-45 dark:border-white/10 dark:bg-[#181b22] dark:text-slate-200"
+                >
+                  <span>Berikutnya</span>
+                  <ChevronRight className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            </div>
+          )}
+        </>
       )}
     </div>
   );

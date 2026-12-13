@@ -21,6 +21,7 @@ export function filterFirmwareFiles(
     brand?: 'ALL' | ControllerBrand;
     controllerId?: string;
     category?: string;
+    availability?: 'ALL' | 'DRIVE' | 'MISSING';
   }
 ): FirmwareFile[] {
   const q = normalizeChipQuery(options.query ?? '');
@@ -29,6 +30,7 @@ export function filterFirmwareFiles(
   const brand = options.brand ?? 'ALL';
   const controllerId = normalizeChipQuery(options.controllerId ?? '');
   const category = options.category ?? 'ALL';
+  const availability = options.availability ?? 'ALL';
 
   return files.filter((file) => {
     if (brand !== 'ALL' && file.brand !== brand) {
@@ -38,6 +40,12 @@ export function filterFirmwareFiles(
       return false;
     }
     if (category !== 'ALL' && file.category !== category) {
+      return false;
+    }
+    if (availability === 'DRIVE' && !file.downloadUrl) {
+      return false;
+    }
+    if (availability === 'MISSING' && Boolean(file.downloadUrl)) {
       return false;
     }
     if (!q) {
@@ -79,8 +87,15 @@ export function filterFlashMemories(
   const vendor = (options.vendor ?? 'ALL').toUpperCase();
   const controllerId = normalizeChipQuery(options.controllerId ?? '');
 
+  const PRIMARY_VENDORS = ['INTEL', 'MICRON', 'KIOXIA', 'SANDISK', 'SAMSUNG', 'SK HYNIX', 'YMTC', 'SPECTEK'];
+
   return entries.filter((entry) => {
-    if (vendor !== 'ALL' && !entry.vendor.toUpperCase().includes(vendor)) {
+    if (vendor === 'LAINNYA') {
+      const upperVendor = entry.vendor.toUpperCase();
+      if (PRIMARY_VENDORS.some((pv) => upperVendor.includes(pv))) {
+        return false;
+      }
+    } else if (vendor !== 'ALL' && !entry.vendor.toUpperCase().includes(vendor)) {
       return false;
     }
     if (
@@ -141,23 +156,58 @@ export function filterForumThreads(
   return [...filtered].sort((a, b) => Number(b.pinned) - Number(a.pinned));
 }
 
-export function extractUniqueControllerIds(files: FirmwareFile[], flashEntries: FlashMemoryEntry[]): string[] {
+export function isControllerForBrand(controllerId: string, brand: 'ALL' | ControllerBrand): boolean {
+  if (brand === 'ALL') return true;
+  const upper = controllerId.trim().toUpperCase();
+  if (brand === 'SMI') return upper.startsWith('SM');
+  if (brand === 'Yeestor') return upper.startsWith('YS');
+  return true;
+}
+
+export function extractUniqueControllerIds(
+  files: FirmwareFile[],
+  flashEntries: FlashMemoryEntry[],
+  brand: 'ALL' | ControllerBrand = 'ALL'
+): string[] {
   const set = new Set<string>();
   for (const file of files) {
-    set.add(file.controllerId.toUpperCase());
+    if (brand === 'ALL' || file.brand === brand) {
+      set.add(file.controllerId.toUpperCase());
+    }
   }
   for (const entry of flashEntries) {
     for (const ctrl of entry.compatibleControllers) {
-      set.add(ctrl.toUpperCase());
+      if (isControllerForBrand(ctrl, brand)) {
+        set.add(ctrl.toUpperCase());
+      }
     }
   }
   return Array.from(set).sort();
 }
 
+const CANONICAL_CATEGORIES: FirmwareFile['category'][] = ['MPTool', 'Firmware BIN', 'RDT / Pretest'];
+
+export function extractAvailableCategories(
+  files: FirmwareFile[],
+  brand: 'ALL' | ControllerBrand = 'ALL'
+): FirmwareFile['category'][] {
+  const present = new Set<FirmwareFile['category']>();
+  for (const file of files) {
+    if (brand === 'ALL' || file.brand === brand) {
+      present.add(file.category);
+    }
+  }
+  return CANONICAL_CATEGORIES.filter((cat) => present.has(cat));
+}
+
 export function buildTemporaryDownloadManifest(file: FirmwareFile): string {
+  if (!file.downloadUrl) {
+    return '';
+  }
+
   return [
     '============================================================',
-    'BLACKNANDDEV — DAFTAR FILE SEMENTARA (FIRMWARE & UTILITY SSD)',
+    'BLACKNANDDEV — REFERENSI UNDUHAN GOOGLE DRIVE (FIRMWARE SSD)',
     '============================================================',
     `Nama File        : ${file.fileName}`,
     `Controller       : ${file.brand} (${file.controllerId})`,
@@ -167,13 +217,8 @@ export function buildTemporaryDownloadManifest(file: FirmwareFile): string {
     `SHA-256 (Ringkas): ${file.sha256Short}`,
     `Tanggal Rilis    : ${file.releaseDate}`,
     `Dukungan NAND    : ${file.nandSupport}`,
+    `Link Unduh Drive : ${file.downloadUrl}`,
     `Status           : ${file.status}`,
-    '------------------------------------------------------------',
-    'Catatan Teknis:',
-    file.notes,
-    '------------------------------------------------------------',
-    'Peringatan: Ini adalah berkas manifest sementara yang mencantumkan',
-    'nama file resmi untuk arsip SMI & Yeestor sebelum paket biner penuh diunggah.',
     '============================================================',
   ].join('\n');
 }
